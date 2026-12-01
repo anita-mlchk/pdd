@@ -39,7 +39,7 @@ const ticketSchema = new mongoose.Schema(
       enum: { values: ['A', 'B', 'C', 'D'], message: 'Категория должна быть A, B, C или D' },
     },
     description: { type: String, default: '' },
-    questionsCount: { type: Number, default: 20, min: [1, 'Минимум 1 вопрос'] },
+    questionsCount: { type: Number, default: 0, min: [0, 'Число вопросов не может быть отрицательным'] },
     timeLimitMinutes: { type: Number, default: 20, min: [1, 'Минимум 1 минута'] },
     tags: [String],             // массив строк
     questions: [questionSchema] // массив вложенных документов
@@ -55,8 +55,9 @@ ticketSchema.index({ tags: 1 });
 ticketSchema.methods.toPublic = function () {
   const obj = this.toJSON();
   obj.questions = (obj.questions || []).map((q) => ({
-    ...q,
-    options: q.options.map((o) => ({ id: o.id, text: o.text })),
+    id: q.id,
+    text: q.text,
+    options: (q.options || []).map((o) => ({ id: o.id, text: o.text })),
   }));
   return obj;
 };

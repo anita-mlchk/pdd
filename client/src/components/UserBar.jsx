@@ -1,22 +1,27 @@
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 export default function UserBar() {
   const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  if (!user) return null;
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login');
+  };
 
   return (
-    <div style={{
-      background: '#fff', borderRadius: 14, padding: '12px 16px', border: '1px solid #e2e8f0',
-      marginBottom: 20, display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 14,
-    }}>
+    <div className="card userbar">
       <span>
-        Вы вошли как <b>{user.email}</b> (роль: {user.role})
+        Вы вошли как <b>{user.email}</b> (роль: {user.role === 'admin' ? 'администратор' : 'пользователь'})
       </span>
-      <button
-        onClick={logout}
-        style={{ padding: '8px 16px', borderRadius: 8, border: '1px solid #cbd5e1', background: '#fff', color: '#334155', cursor: 'pointer', fontWeight: 600, fontSize: 13 }}
-      >
-        Выйти
-      </button>
+      <div className="row">
+        <Link className="nav-link" to="/">Билеты</Link>
+        <Link className="nav-link" to="/attempts">Попытки</Link>
+        <button className="btn btn-sm" onClick={handleLogout}>Выйти</button>
+      </div>
     </div>
   );
 }

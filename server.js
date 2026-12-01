@@ -1,7 +1,11 @@
 require('dotenv').config();
+const http = require('http');
 const express = require('express');
 const cors = require('cors');
-const connectDB = require('./db');
+const { Server } = require('socket.io');
+const connectDB = require('./db/mongo');
+const { connectPostgres } = require('./db/postgres');
+const { initSocket } = require('./socket');
 
 if (!process.env.JWT_SECRET) {
   console.error('Ошибка: не задан JWT_SECRET. Проверьте файл .env в корне проекта.');
@@ -9,15 +13,29 @@ if (!process.env.JWT_SECRET) {
 }
 
 const app = express();
+const server = http.createServer(app);
 
-app.use(cors());          // разрешаем запросы с React-приложения (другой порт)
+const clientOrigin = process.env.CLIENT_URL;
+const io = new Server(server, {
+  cors: {
+    origin: clientOrigin
+      ? [clientOrigin, /^http:\/\/localhost:\d+$/]
+      : /^http:\/\/localhost:\d+$/,
+    methods: ['GET', 'POST'],
+  },
+});
+
+app.set('io', io);
+initSocket(io);
+
+app.use(cors({ origin: true }));
 app.use(express.json());
 
-app.use('/auth', require('./routes/auth'));      // /auth/register, /auth/login
-app.use('/', require('./routes/users'));         // /profile, /admin/users
-app.use('/tickets', require('./routes/tickets')); // CRUD билетов и вложенные вопросы
+app.use('/auth', require('./routes/auth'));
+app.use('/', require('./routes/users'));
+app.use('/tickets', require('./routes/tickets'));
+app.use('/attempts', require('./routes/attempts'));
 
-// Общий обработчик непредвиденных ошибок
 app.use((err, req, res, next) => {
   console.error(err);
   res.status(500).json({ error: 'Внутренняя ошибка сервера' });
@@ -25,9 +43,12 @@ app.use((err, req, res, next) => {
 
 const PORT = process.env.PORT || 3000;
 
-// Сначала подключаемся к MongoDB, потом запускаем сервер
-connectDB().then(() => {
-  app.listen(PORT, () => {
-    console.log(`Сервер запущен на порту ${PORT}`);
+async function start() {
+  await connectDB();
+  await connectPostgres();
+  server.listen(PORT, () => {
+    console.log(`Сервер запущен на порту ${PORT} (HTTP + WebSocket)`);
   });
-});
+}
+
+start();
