@@ -1,7 +1,8 @@
 import axios from 'axios';
 
+const configuredUrl = import.meta.env.VITE_API_URL;
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:3000',
+  baseURL: configuredUrl === undefined ? 'http://localhost:3000' : configuredUrl,
   timeout: 10000,
 });
 

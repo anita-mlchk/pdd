@@ -31,6 +31,10 @@ initSocket(io);
 app.use(cors({ origin: true }));
 app.use(express.json());
 
+app.get('/health', (req, res) => {
+  res.json({ ok: true });
+});
+
 app.use('/auth', require('./routes/auth'));
 app.use('/', require('./routes/users'));
 app.use('/tickets', require('./routes/tickets'));
